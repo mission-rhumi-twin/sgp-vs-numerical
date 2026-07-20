@@ -1,0 +1,58 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8">
+<style>
+*{box-sizing:border-box}body{font-family:Georgia,serif;background:#fff;padding:36px 20px;text-align:center}
+.logo{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#415a77}
+h2{font-size:26px;margin:8px 0 2px}h2 span{color:#1a4da2}
+.sub{font-size:13px;color:#415a77;font-style:italic;margin-bottom:6px}
+.div{width:48px;height:3px;margin:10px auto 24px;border-radius:2px;background:linear-gradient(90deg,#e07a5f,#1a4da2,#81b29a)}
+.shell{background:#1a4da2;border-radius:14px;padding:3px;max-width:760px;margin:auto}
+.inner{background:#fff;border-radius:12px;padding:24px}
+canvas{border:1px solid #e0e0e0;border-radius:8px;max-width:100%}
+.row{display:flex;gap:24px;justify-content:center;align-items:center;flex-wrap:wrap;margin:16px 0}
+label{font-size:12px;color:#333}
+input[type=range]{accent-color:#1a4da2;width:200px;vertical-align:middle;margin-left:8px}
+button{background:#1a4da2;color:#fff;border:none;padding:8px 18px;border-radius:6px;cursor:pointer;font-family:Georgia,serif}
+#read{font-family:'Courier New',monospace;font-size:13px;margin-top:6px}
+.k1{color:#028090}.k2{color:#e07a5f}
+</style></head><body>
+<div class="logo">Unit IV · Onboard Estimate Systems · 4.6</div>
+<h2>SGP4 <span>vs</span> Numerical Propagation</h2>
+<div class="sub">speed vs accuracy — run the race, then push the duration</div>
+<div class="div"></div>
+<div class="shell"><div class="inner">
+<canvas id="c" width="680" height="220"></canvas>
+<div class="row"><label>Propagation span (days): <b id="dL">5</b><input id="span" type="range" min="1" max="10" value="5"></label></div>
+<div id="read">— press Race —</div>
+<button onclick="race()">▶ Race</button>
+</div></div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),W=680,H=220;
+const spanEl=document.getElementById('span'),dL=document.getElementById('dL'),read=document.getElementById('read');
+const laneY={sgp4:80,num:150},trackL=60,trackR=W-40;
+const sgp4Err=d=>2*d, numErr=d=>0.02*d; // km — illustrative, not fitted data [Guessing]
+
+function base(){
+  x.clearRect(0,0,W,H);
+  [['SGP4','k1',laneY.sgp4,'#028090'],['Numerical (RK7/8)','k2',laneY.num,'#e07a5f']].forEach(([lbl,,y,col])=>{
+    x.strokeStyle='#eee';x.beginPath();x.moveTo(trackL,y);x.lineTo(trackR,y);x.stroke();
+    x.fillStyle=col;x.font='bold 13px Georgia';x.fillText(lbl,trackL,y-14);
+  });
+}
+function draw(t){ // t = fraction 0..1 of a fixed 0.4s "compute" race, independent of span
+  base();
+  const sx=trackL+(trackR-trackL)*Math.min(1,t*6);      // SGP4 finishes almost instantly
+  const nx=trackL+(trackR-trackL)*Math.min(1,t*0.6);    // Numerical crawls
+  x.fillStyle='#028090';x.beginPath();x.arc(sx,laneY.sgp4,7,0,7);x.fill();
+  x.fillStyle='#e07a5f';x.beginPath();x.arc(nx,laneY.num,7,0,7);x.fill();
+  return t*6>=1;
+}
+function readout(){
+  const d=+spanEl.value; dL.textContent=d;
+  read.innerHTML=`Over ${d} day(s): SGP4 error ≈ <b class="k1">${sgp4Err(d).toFixed(1)} km</b>, `+
+    `Numerical error ≈ <b class="k2">${numErr(d).toFixed(2)} km</b> — SGP4 is ~${Math.round(sgp4Err(d)/Math.max(numErr(d),0.001))}× less accurate but computed in &lt;1ms vs seconds.`;
+}
+spanEl.addEventListener('input',()=>{base();readout()});
+function race(){let t=0;const iv=setInterval(()=>{t+=0.02;draw(t);if(t>=1.2){clearInterval(iv);readout();}},20);}
+base();readout();
+</script>
+</body></html>
